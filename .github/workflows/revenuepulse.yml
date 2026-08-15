@@ -1,0 +1,42 @@
+name: RevenuePulse Scheduled Report
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 4 * * 1-5"   # 10:00 AM IST, Monday-Friday
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    env:
+      DB_HOST: ${{ secrets.DB_HOST }}
+      DB_PORT: ${{ secrets.DB_PORT }}
+      DB_NAME: ${{ secrets.DB_NAME }}
+      DB_USER: ${{ secrets.DB_USER }}
+      DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+      SMTP_HOST: ${{ secrets.SMTP_HOST }}
+      SMTP_PORT: ${{ secrets.SMTP_PORT }}
+      SMTP_USER: ${{ secrets.SMTP_USER }}
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      REPORT_TO: ${{ secrets.REPORT_TO }}
+      SEND_EMAIL: "true"
+      REPORT_PERIOD_START: ${{ secrets.REPORT_PERIOD_START }}
+      REPORT_PERIOD_END: ${{ secrets.REPORT_PERIOD_END }}
+      SKIP_DUPLICATE_RUNS: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Run tests
+        run: pytest -q
+      - name: Run RevenuePulse
+        run: python run_pipeline.py
+      - name: Upload report and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: revenuepulse-output
+          path: output/
